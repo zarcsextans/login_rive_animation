@@ -67,14 +67,35 @@ appBar: AppBar(
             itemCount: products.length,
             itemBuilder: (context, index) {
               final product = products[index];
-              return ListTile(
-                title: Text(product['name'].toString()),
-                subtitle: Text(
-                  'Categoría: ${product['category']['category']}\n'
-                  'Stock: ${product['stock']}',
-                  ),
-                trailing: Text('\$${product['price']}'),
-            );
+              final imageUrl = product['imageUrl'];
+
+return ListTile(
+  leading: SizedBox(
+    width: 75,
+    height: 75,
+    child: imageUrl != null && imageUrl.toString().isNotEmpty
+        ? Image.network(
+            imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Icon(
+                Icons.image_not_supported,
+                size: 40,
+              );
+            },
+          )
+        : const Icon(
+            Icons.image_not_supported,
+            size: 40,
+          ),
+  ),
+  title: Text(product['name'].toString()),
+  subtitle: Text(
+    'Categoría: ${product['category']['category']}\n'
+    'Stock: ${product['stock']}',
+  ),
+  trailing: Text('\$${product['price']}'),
+);
             },
           );
         },

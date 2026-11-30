@@ -6,9 +6,10 @@ import 'login_screen.dart';
 
 // Componentes visuales del catálogo
 import '../widgets/catalog/catalog_app_bar.dart';
-import '../widgets/catalog/product_grid.dart';
-import '../widgets/catalog/catalog_error_view.dart';
 import '../widgets/catalog/catalog_empty_view.dart';
+import '../widgets/catalog/catalog_error_view.dart';
+import '../widgets/catalog/catalog_search_filter.dart';
+import '../widgets/catalog/product_grid.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -19,7 +20,7 @@ class ProductsScreen extends StatefulWidget {
 
 class _ProductsScreenState extends State<ProductsScreen> {
 
-  // Conexión con Spring Boot para Chrome
+   // Conexión con Spring Boot para Chrome
     // 6.1 Parámetro clave: URL base de la API de Spring Boot (puerto 8090)
   // - Web / iOS Simulator / macOS: usar http://localhost:8090
   // - Emulador Android: cambiar localhost por 10.0.2.2 (http://10.0.2.2:8090)
@@ -27,6 +28,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   static const String baseUrl = 'http://localhost:8090';
 
   late Future<List<dynamic>> _productsFuture;
+
+  // Controlador del buscador
+  final TextEditingController _searchController =
+      TextEditingController();
+
+  // Categoría seleccionada
+  String _selectedCategory = 'Todas';
 
   @override
   void initState() {
@@ -41,11 +49,53 @@ class _ProductsScreenState extends State<ProductsScreen> {
         .timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      final data = jsonDecode(response.body);
+
+      if (data is List) {
+        return data;
+      }
+
+      throw Exception('La respuesta de la API no es una lista.');
     } else {
-      throw Exception('Error al cargar los productos');
+      throw Exception('Error al cargar los productos.');
     }
   }
+
+  // Obtener nombre de la categoría
+  String _getCategoryName(dynamic product) {
+    final category = product['category'];
+
+    if (category is Map) {
+      return (category['category'] ?? 'Sin categoría').toString();
+    }
+
+    return 'Sin categoría';
+  }
+
+  // Buscar productos y filtrar por categoría
+  List<dynamic> _filterProducts(List<dynamic> products) {
+  final searchText = _searchController.text.trim().toLowerCase();
+
+  return products.where((product) {
+
+    final name = (product['name'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    final categoryName = _getCategoryName(product);
+
+    // Buscar únicamente nombres que comiencen con el texto ingresado
+    final matchesSearch = name.startsWith(searchText);
+
+    // Filtrar por categoría
+    final matchesCategory =
+        _selectedCategory == 'Todas' ||
+        categoryName == _selectedCategory;
+
+    return matchesSearch && matchesCategory;
+
+  }).toList();
+}
 
   // Volver a cargar los productos
   void _retryProducts() {
@@ -70,16 +120,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FA),
 
-      // Barra superior personalizada
+      // Barra superior
       appBar: CatalogAppBar(
         onLogout: _logout,
       ),
 
-      // Obtener y mostrar productos
+      // Obtener productos
       body: FutureBuilder<List<dynamic>>(
         future: _productsFuture,
         builder: (context, snapshot) {
@@ -93,21 +149,92 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
           // Error de conexión
           if (snapshot.hasError) {
-  return CatalogErrorView(
-    onRetry: _retryProducts,
-  );
-}
+            return CatalogErrorView(
+              onRetry: _retryProducts,
+            );
+          }
 
           final products = snapshot.data ?? [];
 
           // Catálogo vacío
           if (products.isEmpty) {
-  return const CatalogEmptyView();
-}
+            return const CatalogEmptyView();
+          }
 
-          // Cuadrícula de productos
-          return ProductGrid(
-            products: products,
+          // Obtener categorías disponibles
+          final categories = products
+              .map((product) => _getCategoryName(product))
+              .where((category) =>
+                  category != 'Sin categoría' &&
+                  category.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+
+          // Evitar una categoría seleccionada inexistente
+          final selectedCategory =
+              categories.contains(_selectedCategory) ||
+                      _selectedCategory == 'Todas'
+                  ? _selectedCategory
+                  : 'Todas';
+
+          final filteredProducts = _filterProducts(products);
+
+          return Column(
+            children: [
+
+              // Buscador y filtros
+              CatalogSearchFilter(
+                searchController: _searchController,
+                categories: categories,
+                selectedCategory: selectedCategory,
+
+                onSearchChanged: (value) {
+                  setState(() {});
+                },
+
+                onCategoryChanged: (category) {
+                  setState(() {
+                    _selectedCategory = category;
+                  });
+                },
+              ),
+
+              // Resultados
+              Expanded(
+                child: filteredProducts.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.search_off,
+                              size: 60,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              'No se encontraron productos',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Intenta con otra búsqueda o categoría.',
+                              style: TextStyle(
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ProductGrid(
+                        products: filteredProducts,
+                      ),
+              ),
+            ],
           );
         },
       ),

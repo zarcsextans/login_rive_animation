@@ -4,99 +4,110 @@ import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
 
-class ProductsScreen extends StatelessWidget {
+// Componentes visuales del catálogo
+import '../widgets/catalog/catalog_app_bar.dart';
+import '../widgets/catalog/product_grid.dart';
+import '../widgets/catalog/catalog_error_view.dart';
+import '../widgets/catalog/catalog_empty_view.dart';
+
+class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
 
-  // 6.1 Parámetro clave: URL base de la API de Spring Boot (puerto 8090)
+  @override
+  State<ProductsScreen> createState() => _ProductsScreenState();
+}
+
+class _ProductsScreenState extends State<ProductsScreen> {
+
+  // Conexión con Spring Boot para Chrome
+    // 6.1 Parámetro clave: URL base de la API de Spring Boot (puerto 8090)
   // - Web / iOS Simulator / macOS: usar http://localhost:8090
   // - Emulador Android: cambiar localhost por 10.0.2.2 (http://10.0.2.2:8090)
   // - Celular físico: usar la IP de tu computadora (ej. http://192.168.1.X:8090)
   static const String baseUrl = 'http://localhost:8090';
 
-  // 6.2 Función para pedir la lista de productos al endpoint GET /products
+  late Future<List<dynamic>> _productsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _productsFuture = fetchProducts();
+  }
+
+  // Obtener productos desde Spring Boot
   Future<List<dynamic>> fetchProducts() async {
-    final response = await http.get(Uri.parse('$baseUrl/products/all'));
+    final response = await http
+        .get(Uri.parse('$baseUrl/products/all'))
+        .timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
-      throw Exception('Error al cargar productos de la API');
+      throw Exception('Error al cargar los productos');
     }
   }
 
-  // 6.3 y 6.4 Dibujar la respuesta con FutureBuilder
+  // Volver a cargar los productos
+  void _retryProducts() {
+    setState(() {
+      _productsFuture = fetchProducts();
+    });
+  }
+
+  // Cerrar sesión
+  Future<void> _logout() async {
+    await FirebaseAuth.instance.signOut();
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(),
+      ),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-appBar: AppBar(
-  title: const Text('Productos de Spring Boot'),
-  actions: [
-    IconButton(
-      icon: const Icon(Icons.logout),
-      tooltip: 'Cerrar sesión',
-      onPressed: () async {
-        await FirebaseAuth.instance.signOut();
+      backgroundColor: const Color(0xFFF5F6FA),
 
-        if (!context.mounted) return;
+      // Barra superior personalizada
+      appBar: CatalogAppBar(
+        onLogout: _logout,
+      ),
 
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const LoginScreen(),
-          ),
-          (route) => false,
-        );
-      },
-    ),
-  ],
-),
+      // Obtener y mostrar productos
       body: FutureBuilder<List<dynamic>>(
-        future: fetchProducts(),
+        future: _productsFuture,
         builder: (context, snapshot) {
+
+          // Cargando
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
+          // Error de conexión
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
+  return CatalogErrorView(
+    onRetry: _retryProducts,
+  );
+}
 
           final products = snapshot.data ?? [];
 
-          return ListView.builder(
-            itemCount: products.length,
-            itemBuilder: (context, index) {
-              final product = products[index];
-              final imageUrl = product['imageUrl'];
+          // Catálogo vacío
+          if (products.isEmpty) {
+  return const CatalogEmptyView();
+}
 
-return ListTile(
-  leading: SizedBox(
-    width: 75,
-    height: 75,
-    child: imageUrl != null && imageUrl.toString().isNotEmpty
-        ? Image.network(
-            imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return const Icon(
-                Icons.image_not_supported,
-                size: 40,
-              );
-            },
-          )
-        : const Icon(
-            Icons.image_not_supported,
-            size: 40,
-          ),
-  ),
-  title: Text(product['name'].toString()),
-  subtitle: Text(
-    'Categoría: ${product['category']['category']}\n'
-    'Stock: ${product['stock']}',
-  ),
-  trailing: Text('\$${product['price']}'),
-);
-            },
+          // Cuadrícula de productos
+          return ProductGrid(
+            products: products,
           );
         },
       ),

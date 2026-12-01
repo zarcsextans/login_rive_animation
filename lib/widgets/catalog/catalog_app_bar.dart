@@ -4,10 +4,12 @@ class CatalogAppBar extends StatelessWidget
     implements PreferredSizeWidget {
 
   final VoidCallback onLogout;
+  final VoidCallback onSettings;
 
   const CatalogAppBar({
     super.key,
     required this.onLogout,
+    required this.onSettings,
   });
 
   @override
@@ -24,6 +26,14 @@ class CatalogAppBar extends StatelessWidget
         ),
       ),
       actions: [
+        IconButton(
+          onPressed: onSettings,
+          icon: const Icon(
+            Icons.settings,
+            color: Colors.black87,
+          ),
+          tooltip: 'Configuración',
+        ),
         IconButton(
           onPressed: onLogout,
           icon: const Icon(

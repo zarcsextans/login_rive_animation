@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
+import 'settings_screen.dart';
 
 // Componentes visuales del catálogo
 import '../widgets/catalog/catalog_app_bar.dart';
@@ -217,6 +218,16 @@ Future<void> _editProduct(Map<String, dynamic> product) async {
     );
   }
 
+  // Abrir pantalla de configuración
+void _openSettings() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const SettingsScreen(),
+    ),
+  );
+}
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -237,8 +248,9 @@ Future<void> _editProduct(Map<String, dynamic> product) async {
 
       // Barra superior
       appBar: CatalogAppBar(
-        onLogout: _logout,
-      ),
+  onLogout: _logout,
+  onSettings: _openSettings,
+),
 
       // Obtener productos
       body: FutureBuilder<List<dynamic>>(

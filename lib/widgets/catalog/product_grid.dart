@@ -3,10 +3,14 @@ import 'product_card.dart';
 
 class ProductGrid extends StatelessWidget {
   final List<dynamic> products;
+  final Function(Map<String, dynamic>) onEdit;
+  final Function(Map<String, dynamic>) onDelete;
 
   const ProductGrid({
     super.key,
     required this.products,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
@@ -33,7 +37,11 @@ class ProductGrid extends StatelessWidget {
             final product =
                 products[index] as Map<String, dynamic>;
 
-            return ProductCard(product: product);
+            return ProductCard(
+              product: product,
+              onEdit: () => onEdit(product),
+              onDelete: () => onDelete(product),
+            );
           },
         );
       },

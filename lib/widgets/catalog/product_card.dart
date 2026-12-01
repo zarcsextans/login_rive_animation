@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 class ProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   const ProductCard({
     super.key,
     required this.product,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   String formatPrice(dynamic value) {
@@ -19,6 +23,42 @@ class ProductCard extends StatelessWidget {
     );
 
     return '\$$formatted MXN';
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Eliminar producto'),
+          content: Text(
+            '¿Estás seguro de que deseas eliminar "${product['name']}"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm == true) {
+      onDelete();
+    }
   }
 
   @override
@@ -38,7 +78,20 @@ class ProductCard extends StatelessWidget {
 
     final price = formatPrice(product['price'] ?? 0);
 
+    final active = product['active'] == true;
     final lowStock = stock < 50;
+
+    final statusText = !active
+        ? 'No disponible'
+        : lowStock
+            ? 'Poco stock'
+            : 'Disponible';
+
+    final statusColor = !active
+        ? Colors.red
+        : lowStock
+            ? Colors.orange
+            : Colors.green;
 
     return Card(
       elevation: 3,
@@ -50,7 +103,6 @@ class ProductCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Imagen del producto
           SizedBox(
             height: 115,
             width: double.infinity,
@@ -65,7 +117,6 @@ class ProductCard extends StatelessWidget {
                 : _imagePlaceholder(),
           ),
 
-          // Información del producto
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(11),
@@ -123,21 +174,42 @@ class ProductCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: lowStock
-                          ? Colors.orange.shade100
-                          : Colors.green.shade100,
+                      color: statusColor.shade100,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      lowStock ? 'Poco stock' : 'Disponible',
+                      statusText,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: lowStock
-                            ? Colors.orange.shade900
-                            : Colors.green.shade900,
+                        color: statusColor.shade900,
                       ),
                     ),
+                  ),
+
+                  const Spacer(),
+
+                  // Acciones de editar y eliminar.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        onPressed: onEdit,
+                        tooltip: 'Editar producto',
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          color: Color(0xFF287A55),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _confirmDelete(context),
+                        tooltip: 'Eliminar producto',
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

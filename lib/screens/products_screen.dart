@@ -10,6 +10,7 @@ import '../widgets/catalog/catalog_empty_view.dart';
 import '../widgets/catalog/catalog_error_view.dart';
 import '../widgets/catalog/catalog_search_filter.dart';
 import '../widgets/catalog/product_grid.dart';
+import '../widgets/catalog/product_form_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -26,7 +27,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
   // - Emulador Android: cambiar localhost por 10.0.2.2 (http://10.0.2.2:8090)
   // - Celular físico: usar la IP de tu computadora (ej. http://192.168.1.X:8090)
   static const String baseUrl = 'http://localhost:8090';
-
   late Future<List<dynamic>> _productsFuture;
 
   // Controlador del buscador
@@ -95,13 +95,111 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return matchesSearch && matchesCategory;
 
   }).toList();
-}
+} 
 
   // Volver a cargar los productos
   void _retryProducts() {
     setState(() {
       _productsFuture = fetchProducts();
     });
+  }
+
+  // Abrir formulario para crear un producto
+Future<void> _openProductForm() async {
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ProductFormScreen(
+        baseUrl: baseUrl,
+      ),
+    ),
+  );
+
+  // Actualizar catálogo si se creó el producto
+  if (result == true && mounted) {
+    setState(() {
+      _productsFuture = fetchProducts();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Producto registrado correctamente.'),
+        backgroundColor: Color(0xFF287A55),
+      ),
+    );
+  }
+}
+
+// Abrir formulario para editar un producto.
+Future<void> _editProduct(Map<String, dynamic> product) async {
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ProductFormScreen(
+        baseUrl: baseUrl,
+        product: product,
+      ),
+    ),
+  );
+
+  // Actualizar catálogo si se modificó el producto.
+  if (result == true && mounted) {
+    setState(() {
+      _productsFuture = fetchProducts();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Producto actualizado correctamente.'),
+        backgroundColor: Color(0xFF287A55),
+      ),
+    );
+  }
+}
+
+  // Eliminar un producto desde Spring Boot.
+  Future<void> _deleteProduct(Map<String, dynamic> product) async {
+    final productId = product['productId'];
+
+    try {
+      final response = await http
+          .delete(Uri.parse('$baseUrl/products/$productId'))
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 ||
+          response.statusCode == 204) {
+        setState(() {
+          _productsFuture = fetchProducts();
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Producto eliminado correctamente.'),
+            backgroundColor: Color(0xFF287A55),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No se pudo eliminar el producto. Código: ${response.statusCode}',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al eliminar el producto: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   // Cerrar sesión
@@ -129,6 +227,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FA),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openProductForm,
+        backgroundColor: const Color(0xFF287A55),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Nuevo producto'),
+      ),
 
       // Barra superior
       appBar: CatalogAppBar(
@@ -231,8 +336,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         ),
                       )
                     : ProductGrid(
-                        products: filteredProducts,
-                      ),
+    products: filteredProducts,
+    onEdit: _editProduct,
+    onDelete: _deleteProduct,
+  ),
               ),
             ],
           );

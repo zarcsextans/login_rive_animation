@@ -13,6 +13,9 @@ import '../widgets/catalog/catalog_search_filter.dart';
 import '../widgets/catalog/product_grid.dart';
 import '../widgets/catalog/product_form_screen.dart';
 
+//chatbot
+import 'chatbot_screen.dart';
+
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
 
@@ -27,7 +30,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   // - Web / iOS Simulator / macOS: usar http://localhost:8090
   // - Emulador Android: cambiar localhost por 10.0.2.2 (http://10.0.2.2:8090)
   // - Celular físico: usar la IP de tu computadora (ej. http://192.168.1.X:8090)
-  static const String baseUrl = 'http://localhost:8090';
+  static const String baseUrl = 'http://192.168.0.155:8090';
   late Future<List<dynamic>> _productsFuture;
 
   // Controlador del buscador
@@ -227,6 +230,17 @@ void _openSettings() {
     ),
   );
 }
+// Abrir asistente de compras
+void _openChatbot() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ChatbotScreen(
+        baseUrl: baseUrl,
+      ),
+    ),
+  );
+}
 
   @override
   void dispose() {
@@ -250,6 +264,7 @@ void _openSettings() {
       appBar: CatalogAppBar(
   onLogout: _logout,
   onSettings: _openSettings,
+  onChat: _openChatbot,
 ),
 
       // Obtener productos

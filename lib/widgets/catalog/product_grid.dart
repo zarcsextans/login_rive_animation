@@ -30,7 +30,7 @@ class ProductGrid extends StatelessWidget {
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: 0.70,
+            childAspectRatio: constraints.maxWidth < 650 ? 0.42 : 0.70,
           ),
           itemCount: products.length,
           itemBuilder: (context, index) {

@@ -5,11 +5,13 @@ class CatalogAppBar extends StatelessWidget
 
   final VoidCallback onLogout;
   final VoidCallback onSettings;
+  final VoidCallback onChat;
 
   const CatalogAppBar({
     super.key,
     required this.onLogout,
     required this.onSettings,
+    required this.onChat,
   });
 
   @override
@@ -26,6 +28,14 @@ class CatalogAppBar extends StatelessWidget
         ),
       ),
       actions: [
+        IconButton(
+          onPressed: onChat,
+          icon: const Icon(
+            Icons.smart_toy_outlined,
+            color: Color(0xFF287A55),
+          ),
+          tooltip: 'Asistente de compras',
+        ),
         IconButton(
           onPressed: onSettings,
           icon: const Icon(

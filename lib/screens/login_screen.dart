@@ -6,6 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'products_screen.dart';
 import 'sign_up_screen.dart';
 
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -140,6 +143,97 @@ bool _isLoading = false;
   }
 
   }
+  static final Future<void> _googleSignInInitialization =
+    GoogleSignIn.instance.initialize();
+
+Future<void> _onGoogleSignIn() async {
+  FocusScope.of(context).unfocus();
+
+  setState(() {
+    _isLoading = true;
+  });
+
+  try {
+    
+
+    if (kIsWeb) {
+  // Mostrar el selector de cuentas de Google.
+  final provider = GoogleAuthProvider();
+
+  provider.setCustomParameters({
+    'prompt': 'select_account',
+  });
+
+  await FirebaseAuth.instance.signInWithPopup(provider);
+}
+ else {
+      // Inicio de sesión con Google en Android.
+      await _googleSignInInitialization;
+
+      await GoogleSignIn.instance.signOut();
+
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final googleAuth = googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(credential);
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigSuccess?.fire();
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ProductsScreen(),
+      ),
+    );
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigFail?.fire();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'No se pudo iniciar sesión con Google: ${e.message ?? e.code}',
+        ),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigFail?.fire();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'No se pudo iniciar sesión con Google. Inténtalo nuevamente.',
+        ),
+      ),
+    );
+  }
+}
   // Recuperar contraseña mediante Firebase
 Future<void> _onForgotPassword() async {
   final resetEmailCtrl = TextEditingController(
@@ -184,14 +278,16 @@ Future<void> _onForgotPassword() async {
 
     if (email == null) return;
 
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ingresa tu correo electrónico.'),
-        ),
-      );
-      return;
-    }
+if (!mounted) return;
+
+if (email.isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Ingresa tu correo electrónico.'),
+    ),
+  );
+  return;
+}
 
     await FirebaseAuth.instance.sendPasswordResetEmail(
       email: email,
@@ -207,7 +303,7 @@ Future<void> _onForgotPassword() async {
       ),
     );
 
-  } on FirebaseAuthException catch (e) {
+  } on FirebaseAuthException {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -394,6 +490,30 @@ void initState() {
                           style: TextStyle(color: Colors.white),
                         ),
                 ),
+              const SizedBox(height: 15),
+
+OutlinedButton.icon(
+  onPressed: _isLoading ? null : _onGoogleSignIn,
+  style: OutlinedButton.styleFrom(
+    minimumSize: Size(screenSize.width, 50),
+    side: const BorderSide(color: Colors.grey),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+  ),
+  icon: const Icon(
+    Icons.g_mobiledata,
+    size: 30,
+    color: Colors.red,
+  ),
+  label: const Text(
+    'Continue with Google',
+    style: TextStyle(
+      color: Colors.black,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
+),
                 //¿no tienes cuenta? creala
                 const SizedBox(height: 20),
                 SizedBox(

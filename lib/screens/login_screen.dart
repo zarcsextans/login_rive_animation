@@ -166,6 +166,7 @@ Future<void> _onGoogleSignIn() async {
 
   await FirebaseAuth.instance.signInWithPopup(provider);
 }
+
  else {
       // Inicio de sesión con Google en Android.
       await _googleSignInInitialization;
@@ -319,6 +320,82 @@ if (email.isEmpty) {
   }
 }
 
+// Inicio de sesión con Microsoft mediante Firebase
+Future<void> _onMicrosoftSignIn() async {
+  FocusScope.of(context).unfocus();
+
+  setState(() {
+    _isLoading = true;
+  });
+
+  try {
+    final provider = MicrosoftAuthProvider();
+
+provider.setCustomParameters({
+  'prompt': 'select_account',
+});
+
+if (kIsWeb) {
+  // Inicio de sesión desde Chrome
+  await FirebaseAuth.instance.signInWithPopup(provider);
+} else {
+  // Inicio de sesión desde Android
+  await FirebaseAuth.instance.signInWithProvider(provider);
+}
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigSuccess?.fire();
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ProductsScreen(),
+      ),
+    );
+
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigFail?.fire();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'No se pudo iniciar sesión con Microsoft: ${e.message ?? e.code}',
+        ),
+      ),
+    );
+
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _trigFail?.fire();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'No se pudo iniciar sesión con Microsoft. Inténtalo nuevamente.',
+        ),
+      ),
+    );
+  }
+}
 //2.2 Crear los listenses(Oyentes/Chismosos)
 @override
 void initState() {
@@ -494,6 +571,7 @@ void initState() {
 
 OutlinedButton.icon(
   onPressed: _isLoading ? null : _onGoogleSignIn,
+  
   style: OutlinedButton.styleFrom(
     minimumSize: Size(screenSize.width, 50),
     side: const BorderSide(color: Colors.grey),
@@ -508,6 +586,30 @@ OutlinedButton.icon(
   ),
   label: const Text(
     'Continue with Google',
+    style: TextStyle(
+      color: Colors.black,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
+),
+const SizedBox(height: 12),
+
+OutlinedButton.icon(
+  onPressed: _isLoading ? null : _onMicrosoftSignIn,
+  style: OutlinedButton.styleFrom(
+    minimumSize: Size(screenSize.width, 50),
+    side: const BorderSide(color: Colors.grey),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+  ),
+  icon: const Icon(
+    Icons.window,
+    size: 25,
+    color: Colors.blue,
+  ),
+  label: const Text(
+    'Continue with Microsoft',
     style: TextStyle(
       color: Colors.black,
       fontWeight: FontWeight.w500,

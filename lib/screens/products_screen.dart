@@ -32,7 +32,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
   // - Celular físico: usar la IP de tu computadora (ej. http://192.168.1.X:8090)
  
 
-  static const String baseUrl = 'http://192.168.0.155:8090';
+ 
+ static const String baseUrl = 'http://192.168.20.86:8090';
   late Future<List<dynamic>> _productsFuture;
 
   // Controlador del buscador
@@ -49,23 +50,41 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   // Obtener productos desde Spring Boot
-  Future<List<dynamic>> fetchProducts() async {
+  // Obtener productos desde Spring Boot
+Future<List<dynamic>> fetchProducts() async {
+  final url = Uri.parse('$baseUrl/products/all');
+
+  debugPrint('====================================');
+  debugPrint('CONECTANDO CON SPRING BOOT');
+  debugPrint('URL: $url');
+
+  try {
     final response = await http
-        .get(Uri.parse('$baseUrl/products/all'))
-        .timeout(const Duration(seconds: 15));
+        .get(url)
+        .timeout(const Duration(seconds: 30));
+
+    debugPrint('ESTADO HTTP: ${response.statusCode}');
+    debugPrint('RESPUESTA: ${response.body}');
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
       if (data is List) {
+        debugPrint('PRODUCTOS RECIBIDOS: ${data.length}');
         return data;
       }
 
       throw Exception('La respuesta de la API no es una lista.');
     } else {
-      throw Exception('Error al cargar los productos.');
+      throw Exception(
+        'Error HTTP: ${response.statusCode}',
+      );
     }
+  } catch (e) {
+    debugPrint('ERROR REAL DE CONEXIÓN: $e');
+    rethrow;
   }
+}
 
   // Obtener nombre de la categoría
   String _getCategoryName(dynamic product) {
@@ -253,7 +272,7 @@ void _openChatbot() {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFFFF5E6),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openProductForm,
         backgroundColor: const Color(0xFF287A55),
@@ -270,8 +289,21 @@ void _openChatbot() {
 ),
 
       // Obtener productos
-      body: FutureBuilder<List<dynamic>>(
-        future: _productsFuture,
+      body: Container(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFFFFD6E7),
+        Color(0xFFE6DDFB),
+        Color(0xFFD6F0FF),
+        Color(0xFFD8F3DC),
+      ],
+    ),
+  ),
+  child: FutureBuilder<List<dynamic>>(
+    future: _productsFuture,
         builder: (context, snapshot) {
 
           // Cargando
@@ -283,10 +315,12 @@ void _openChatbot() {
 
           // Error de conexión
           if (snapshot.hasError) {
-            return CatalogErrorView(
-              onRetry: _retryProducts,
-            );
-          }
+  debugPrint('ERROR AL CONECTAR CON SPRING BOOT: ${snapshot.error}');
+
+  return CatalogErrorView(
+    onRetry: _retryProducts,
+  );
+}
 
           final products = snapshot.data ?? [];
 
@@ -371,9 +405,10 @@ void _openChatbot() {
   ),
               ),
             ],
-          );
+                    );
         },
       ),
-    );
+    ),
+    ); 
   }
 }

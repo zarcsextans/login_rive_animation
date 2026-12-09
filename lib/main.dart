@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'screens/firebase_options.dart';
 import 'screens/login_screen.dart';
+import 'screens/theme/pastel_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,9 +21,10 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: LoginScreen(),
+      theme: PastelTheme.lightTheme,
+      home: const LoginScreen(),
     );
   }
 }

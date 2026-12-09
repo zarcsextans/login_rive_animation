@@ -26,4 +26,5 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/
+    - assets/login-bear-animation.riv
+    - assets/kawaii_supermarket.png

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rive/rive.dart';
+import 'package:rive/rive.dart' hide LinearGradient, Image;
 import 'dart:async'; //3.1 importar timer
 //5.1 Importar Firebase Auth y la pantalla de productos
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +8,8 @@ import 'sign_up_screen.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'theme/pastel_theme.dart';
+import 'package:flutter/services.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -400,6 +402,9 @@ if (kIsWeb) {
 @override
 void initState() {
   super.initState();
+  SystemChrome.setEnabledSystemUIMode(
+  SystemUiMode.edgeToEdge,
+);
   _emailFocusNode.addListener((){
     if (_emailFocusNode.hasFocus) {
       // El campo de correo electrónico tiene el foco
@@ -420,13 +425,73 @@ void initState() {
     // Obtiene el tamaño de la pantalla
     final Size screenSize = MediaQuery.of(context).size;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              children: [
+return AnnotatedRegion<SystemUiOverlayStyle>(
+  value: const SystemUiOverlayStyle(
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+  ),
+  child: Scaffold(
+    backgroundColor: PastelTheme.cream,
+    body: SizedBox.expand(
+  child: Stack(
+    fit: StackFit.expand,
+    children: [
+    // 1. Fondo degradado de colores pastel
+Positioned.fill(
+  child: Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFFFFD6E7),
+          Color(0xFFE6DDFB),
+          Color(0xFFD6F0FF),
+          Color(0xFFD8F3DC),
+        ],
+      ),
+    ),
+  ),
+),
+
+// 2. Imagen kawaii ampliada para cubrir los espacios blancos
+Positioned.fill(
+  child: Container(
+    width: double.infinity,
+    height: double.infinity,
+    decoration: const BoxDecoration(
+      image: DecorationImage(
+        image: AssetImage('assets/kawaii_supermarket.png'),
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+      ),
+    ),
+  ),
+),
+
+// 3. Capa pastel transparente
+Positioned.fill(
+  child: Container(
+    color: const Color(0xFFFFEAF2).withValues(alpha: 0.12),
+  ),
+),
+    Positioned.fill(
+      child: Container(
+        color: Colors.white.withValues(alpha: 0.08),
+      ),
+    ),
+
+
+    // 4. Contenido original del login
+SingleChildScrollView(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
                 SizedBox( //contine la animacion de Rive
                   width: screenSize.width,
                   height: 200,
@@ -616,7 +681,7 @@ OutlinedButton.icon(
     ),
   ),
 ),
-                //¿no tienes cuenta? creala
+                // ¿No tienes cuenta? Créala
                 const SizedBox(height: 20),
                 SizedBox(
                   width: screenSize.width,
@@ -628,7 +693,7 @@ OutlinedButton.icon(
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                             builder: (context) => const SignUpScreen(),
+                              builder: (context) => const SignUpScreen(),
                             ),
                           );
                         },
@@ -638,21 +703,25 @@ OutlinedButton.icon(
                             color: Colors.black,
                             decoration: TextDecoration.underline,
                             fontWeight: FontWeight.bold,
-                            ),
+                          ),
                         ),
-                      )
+                      ),
                     ],
-                    
                   ),
                 ),
-
               ],
             ),
           ),
         ),
       ),
-    );
-  }
+         ],
+    ),
+  ),
+  ),
+);
+}
+
+
   @override
   void dispose() {
     //4.10 Liberar los controllers
